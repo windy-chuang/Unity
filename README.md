@@ -28,6 +28,10 @@ Unity Package Manager installs every package listed in `Packages/manifest.json` 
 
 ## Generating a dataset
 
+![TutorialScene open in the Unity Editor, with the SimulationScenario selected](docs/tutorial-scene.png)
+
+*`TutorialScene` in the Unity Editor. The red circles mark the **SimulationScenario** object in the Hierarchy, its **Iteration Count** setting in the Inspector, and the **Play** button that starts generation.*
+
 1. In `TutorialScene`, select the **SimulationScenario** GameObject.
    It is set up to run **100 iterations × 10 frames per iteration** (1,000 frames).
 2. Press **Play**. Each iteration does two things:
