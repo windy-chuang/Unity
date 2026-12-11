@@ -34,6 +34,11 @@ Every frame has an id `<run>_<sequence>`, for example `solo_29_000012`, and the 
 
 ### labels/&lt;id&gt;.json
 
+`percentVisible`, `percentInFrame` and `visibilityInFrame` are only there if the run has Perception's
+**Occlusion labeler** (same label config as the bounding boxes). `percentVisible` = visible pixels / pixels of the
+whole object; the detection benchmark keeps an object if it is at least 25 % visible. In `checks/boxes`, objects
+below 25 % are drawn in grey. `metadata.json` → `boxes_with_percent_visible` counts the boxes that have it.
+
 ```json
 {
  "id": "solo_29_000012",
@@ -42,7 +47,8 @@ Every frame has an id `<run>_<sequence>`, for example `solo_29_000012`, and the 
  "width": 640, "height": 480,
  "camera": {"position": [x, y, z], "rotation": [x, y, z, w], "matrix": [...]},
  "boxes": [
-  {"labelName": "robot", "origin": [x, y], "dimension": [w, h], "source": "perception"},
+  {"labelName": "robot", "instanceId": 7, "origin": [x, y], "dimension": [w, h], "source": "perception",
+   "percentVisible": 0.83, "percentInFrame": 1.0, "visibilityInFrame": 0.83},
   {"labelName": "T-Intersection", "origin": [x, y], "dimension": [w, h], "point": [u, v], "source": "field_crossings"}
  ]
 }

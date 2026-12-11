@@ -1,4 +1,8 @@
-"""Save a sample of frames with all boxes drawn on them, for checking by eye."""
+"""Save a sample of frames with all boxes drawn on them, for checking by eye.
+
+Boxes of objects that the Occlusion labeler reports as less than 25 % visible (HSLVision drops those)
+are drawn in grey instead of their class colour.
+"""
 from lib import png
 
 _COLORS = {
@@ -11,6 +15,10 @@ _COLORS = {
     "X-Intersection": (255, 255, 255),
     "PenaltyPoint": (0, 90, 255),
 }
+
+
+_MIN_VISIBLE = 0.25
+_HIDDEN_COLOR = (110, 110, 110)
 
 
 def _draw_box(image, box, color):
@@ -29,5 +37,6 @@ def process(frame, context):
         return
     image = png.read(frame.image_path).copy()
     for box in frame.boxes:
-        _draw_box(image, box, _COLORS.get(box["labelName"], (200, 200, 200)))
+        hidden = box.get("percentVisible", 1.0) < _MIN_VISIBLE
+        _draw_box(image, box, _HIDDEN_COLOR if hidden else _COLORS.get(box["labelName"], (200, 200, 200)))
     png.write(context.path("checks/boxes", frame, ".png"), image)

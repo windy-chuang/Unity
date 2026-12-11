@@ -7,8 +7,30 @@ import re
 from lib import exr, png
 
 
+OCCLUSION_FIELDS = ("percentVisible", "percentInFrame", "visibilityInFrame")
+
+
+def occlusion_by_instance(metrics, sensor_id):
+    """Occlusion labeler results of one camera: instanceId -> {percentVisible, percentInFrame, visibilityInFrame}.
+
+    The Occlusion labeler reports one frame-level metric (not an annotation) per camera. Its values are
+    keyed by the same instanceId as the bounding boxes. Empty if the run has no Occlusion labeler.
+    percentVisible = visible pixels / pixels of the whole object (occluded or outside the image both count
+    as hidden); this is the number the HSLVision ">= 25 % visible" rule needs.
+    """
+    result = {}
+    for metric in metrics or []:
+        if "Occlusion" not in metric.get("@type", "") and metric.get("id") != "Occlusion":
+            continue
+        if metric.get("sensorId") not in (None, sensor_id):
+            continue
+        for value in metric.get("values") or []:
+            result[value["instanceId"]] = {k: round(float(value[k]), 4) for k in OCCLUSION_FIELDS if k in value}
+    return result
+
+
 class Frame:
-    def __init__(self, data_path, capture):
+    def __init__(self, data_path, capture, metrics=None):
         self.data_path = data_path
         self.folder = os.path.dirname(data_path)
         self.sequence = int(re.search(r"sequence\.(\d+)", self.folder).group(1))
@@ -23,6 +45,7 @@ class Frame:
         self.depth_path = None
         self.depth_output = None
         self._depth = None
+        self.occlusion = occlusion_by_instance(metrics, capture.get("id"))
 
         for annotation in capture["annotations"]:
             kind = annotation["@type"]
@@ -32,9 +55,12 @@ class Frame:
                 self.boxes = [
                     {
                         "labelName": v["labelName"],
+                        "instanceId": v.get("instanceId"),
                         "origin": v["origin"],
                         "dimension": v["dimension"],
                         "source": "perception",
+                        # percentVisible etc., only if the run has the Occlusion labeler
+                        **self.occlusion.get(v.get("instanceId"), {}),
                     }
                     for v in annotation.get("values", [])
                 ]
@@ -128,7 +154,8 @@ def frame_paths(solo_dir):
 def read_frame(data_path):
     """The camera frame stored in a frame_data file, or None if it has no capture."""
     with open(data_path, encoding="utf8") as f:
-        captures = json.load(f).get("captures")
+        data = json.load(f)
+    captures = data.get("captures")
     if not captures:
         return None
-    return Frame(data_path, captures[0])
+    return Frame(data_path, captures[0], data.get("metrics"))

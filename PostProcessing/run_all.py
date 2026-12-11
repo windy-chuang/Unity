@@ -111,7 +111,9 @@ def _process_frame(path):
             f,
             indent=1,
         )
-    return [box["labelName"] for box in frame.boxes], context.segmentation_classes, frame.depth_path is not None
+    with_visibility = sum("percentVisible" in box for box in frame.boxes)
+    return ([box["labelName"] for box in frame.boxes], context.segmentation_classes, frame.depth_path is not None,
+            with_visibility)
 
 
 def main():
@@ -139,7 +141,7 @@ def main():
     paths = solo.frame_paths(solo_dir)
     context = Context(settings, out_dir, len(paths))
     counts = collections.Counter()
-    skipped = without_depth = 0
+    skipped = without_depth = with_visibility = 0
     started = time.time()
 
     workers = max(1, min(args.workers, len(paths) or 1))
@@ -156,8 +158,9 @@ def main():
             if result is None:
                 skipped += 1
             else:
-                labels, classes, has_depth = result
+                labels, classes, has_depth, visible_count = result
                 counts.update(labels)
+                with_visibility += visible_count
                 context.segmentation_classes.update(classes)
                 without_depth += not has_depth
             if index % 100 == 0:
@@ -184,6 +187,8 @@ def main():
         "frames": len(paths) - skipped,
         "frames_without_capture": skipped,
         "boxes": dict(sorted(counts.items())),
+        # boxes that carry percentVisible from the Occlusion labeler (0 = labeler not in the run)
+        "boxes_with_percent_visible": with_visibility,
         "box_format": "origin = top-left corner [x, y] in pixels, dimension = [width, height] in pixels",
         "segmentation_classes": dict(sorted(context.segmentation_classes.items())),
         "folders": FOLDERS,
@@ -193,7 +198,8 @@ def main():
     with open(os.path.join(out_dir, "metadata.json"), "w", encoding="utf8") as f:
         json.dump(metadata, f, indent=1)
 
-    print(json.dumps({k: metadata[k] for k in ("run", "frames", "boxes", "segmentation_classes")}, indent=1))
+    print(json.dumps({k: metadata[k] for k in ("run", "frames", "boxes", "boxes_with_percent_visible",
+                                                "segmentation_classes")}, indent=1))
     print(f"Done in {time.time() - started:.1f} s. Results: {out_dir}")
 
 
