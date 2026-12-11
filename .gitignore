@@ -7,3 +7,6 @@ Logs/
 *.sln
 *.user
 .DS_Store
+
+# editor and IDE state, per user
+.vs/
