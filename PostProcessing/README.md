@@ -18,6 +18,8 @@ Frames are processed in parallel, one process per CPU thread. `--workers N` sets
 
 ## Output
 
+![One frame in every output: image, boxes, segmentation, lines, pitch, depth](docs/example.jpg)
+
 Every frame has an id `<run>_<sequence>`, for example `solo_29_000012`, and the same file name in every folder.
 
 | Path | Content |
