@@ -4381,7 +4381,7 @@ MonoBehaviour:
     - rid: 1947495848182284353
       type: {class: BoundingBox3DLabeler, ns: UnityEngine.Perception.GroundTruth.Labelers, asm: Unity.Perception.Runtime}
       data:
-        enabled: 0
+        enabled: 1
         annotationId: bounding box 3D
         idLabelConfig: {fileID: 11400000, guid: 62b9f00cdc79a485fbc4c687c48fccc4, type: 2}
         visualizationColor: {r: 0, g: 1, b: 0, a: 1}
@@ -14305,7 +14305,7 @@ MonoBehaviour:
   constants:
     randomSeed: 539662031
     startIteration: 0
-    iterationCount: 4000
+    iterationCount: 500
     totalIterations: 100
     instanceCount: 1
     instanceIndex: 0
@@ -14592,6 +14592,10 @@ MonoBehaviour:
         - goal
         margin: 0.05
         targetCamera: {fileID: 0}
+        groundObjects:
+        - Terrain
+        - field
+        fallbackGroundY: 0.54
     - rid: 7664683949930053700
       type: {class: HumanoidCameraRandomizer, ns: , asm: Assembly-CSharp}
       data:

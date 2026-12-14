@@ -48,6 +48,12 @@ public class BallInViewRandomizer : Randomizer
     [Tooltip("Camera that takes the picture. Leave empty to use the main camera.")]
     public Camera targetCamera;
 
+    [Header("Ground")]
+    [Tooltip("Objects the ball lies on; a ray from above picks the highest of them at each spot.")]
+    public List<string> groundObjects = new List<string> { "Terrain", "field" };
+    [Tooltip("Used when the ray hits none of the ground objects.")]
+    public float fallbackGroundY = 0.54f;
+
     const int k_MaxTries = 100;
 
     [NonSerialized] UniformSampler m_Random;
@@ -97,6 +103,14 @@ public class BallInViewRandomizer : Randomizer
             if (main == null || otherBallsOutOfView)
                 PlaceOutOfView(ball);
         }
+
+        // Every ball ends up resting on the ground, also the ones that were not moved above
+        // (they would otherwise keep the height they were hand-placed at in the scene).
+        foreach (var ball in balls)
+        {
+            var c = Centre(ball);
+            MoveTo(ball, new Vector2(c.x, c.z));
+        }
     }
 
     bool PlaceInView(Transform ball, Vector2 range)
@@ -139,9 +153,29 @@ public class BallInViewRandomizer : Randomizer
 
     void MoveTo(Transform ball, Vector2 spot)
     {
-        // Centre the visible ball on the spot; the height stays as the Field Object Randomizer left it.
-        var centre = Centre(ball);
-        ball.position += new Vector3(spot.x - centre.x, 0f, spot.y - centre.z);
+        // Centre the ball on the spot and rest it on the ground: centre height = ground + radius.
+        var b = Bounds(ball);
+        float radius = b.extents.y;
+        float ground = GroundY(spot);
+        ball.position += new Vector3(spot.x - b.center.x,
+                                     ground + radius - b.center.y,
+                                     spot.y - b.center.z);
+    }
+
+    float GroundY(Vector2 spot)
+    {
+        // Same approach as the Robot Placement Randomizer: ray from above, highest ground hit wins.
+        float best = fallbackGroundY;
+        bool found = false;
+        foreach (var hit in Physics.RaycastAll(new Vector3(spot.x, 100f, spot.y), Vector3.down, 200f))
+        {
+            if (groundObjects.Contains(hit.collider.gameObject.name) && (!found || hit.point.y > best))
+            {
+                best = hit.point.y;
+                found = true;
+            }
+        }
+        return best;
     }
 
     bool OnField(Vector2 spot) => spot.x >= xMin && spot.x <= xMax && spot.y >= zMin && spot.y <= zMax;
